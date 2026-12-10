@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BELTEI IU Attendance{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">B</span><span><strong>SCAN ATTENDANCE</strong><small>BELTEI INT. UNIVERSITY</small></span></a>
+    <p class="nav-label">MAIN MENU</p>
+    <nav class="side-nav">
+      <a href="{{ url_for('index') }}"><span>⌂</span>Dashboard</a>
+      <a href="{{ url_for('scan_sheet') }}"><span>▣</span>Scan Sheet</a>
+      <a href="{{ url_for('students_page') }}"><span>♙</span>Students</a>
+      <a href="{{ url_for('classes_page') }}"><span>▤</span>Classes &amp; Subjects</a>
+      <a href="{{ url_for('attendance_records') }}"><span>☷</span>Attendance Records</a>
+      <a href="{{ url_for('reports_page') }}"><span>▥</span>Reports</a>
+    </nav>
+    <div class="sidebar-user">
+      <span class="avatar">A</span>
+      <span class="sidebar-user-info">
+        <strong>Local administrator</strong>
+        <small>Attendance workspace</small>
+        <form class="sign-out-form" method="post" action="{{ url_for('sign_out') }}">
+          <button class="sidebar-sign-out" type="submit">Sign Out</button>
+        </form>
+      </span>
+    </div>
+  </aside>
+  <div class="main-shell">
+    <header class="topbar">
+      <strong>BELTEI International University</strong>
+      <a class="button scan-cta" href="{{ url_for('scan_sheet') }}">▣ &nbsp; Scan Sheet</a>
+    </header>
+    <main class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+      <footer>© 2026 BELTEI International University · Attendance Management System</footer>
+    </main>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

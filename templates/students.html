@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Student Management | BELTEI IU{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">RECORDS</p><h1>Student Management</h1><p class="muted">Manage enrolled student rosters, Khmer and Latin names, degree programs, and payment status.</p></div><div class="heading-actions"><form method="post" action="{{ url_for('import_students') }}" enctype="multipart/form-data" class="import-form"><label class="button secondary" for="student-csv">⇧ &nbsp; Import CSV</label><input id="student-csv" type="file" name="file" accept=".csv,text/csv" required><button class="button secondary" type="submit">Upload</button></form><a class="button" href="#add-student">＋ Add Student</a></div></section>
+<section class="panel" id="add-student">
+  <div class="panel-heading"><div><h2>Add student</h2><p class="muted">Student ID must be unique. Use the same roster order as the paper attendance sheet.</p></div></div>
+  <form method="post" action="{{ url_for('create_student') }}" class="student-form">
+    <div class="field"><label for="student_id">Student ID *</label><input id="student_id" name="student_id" required maxlength="40" placeholder="e.g. BIU-001"></div>
+    <div class="field"><label for="full_name_khmer">Full Name (Khmer)</label><input id="full_name_khmer" name="full_name_khmer"></div>
+    <div class="field"><label for="full_name">Full Name (Latin) *</label><input id="full_name" name="full_name" required maxlength="160"></div>
+    <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+    <div class="field"><label for="major">Program / Major</label><input id="major" name="major" placeholder="Software Engineering"></div>
+    <div class="field"><label for="batch">Batch</label><input id="batch" name="batch" placeholder="6 (1st)"></div>
+    <div class="field"><label for="payment_status">Payment Status</label><input id="payment_status" name="payment_status" placeholder="1 Year"></div>
+    <div class="field"><label for="degree">Degree</label><input id="degree" name="degree" placeholder="B (NP)"></div>
+    <div class="field"><label for="year_level">Year</label><select id="year_level" name="year_level"><option value="">Select year</option>{% for y in range(1,6) %}<option>Year {{ y }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="semester">Semester</label><select id="semester" name="semester"><option value="">Select semester</option><option>Semester I</option><option>Semester II</option></select></div>
+    <div class="field"><label for="student_status">Status</label><select id="student_status" name="status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+    <div class="field form-submit"><button class="button" type="submit">Add student</button></div>
+  </form>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Student roster</h2><p class="muted">{{ students|length }} student(s) shown</p></div></div>
+  <form method="get" class="search-form"><input type="search" name="q" value="{{ query }}" placeholder="Search by Student ID, Latin name, or Khmer name…"><button class="button" type="submit">Search</button>{% if query %}<a class="button secondary" href="{{ url_for('students_page') }}">Clear</a>{% endif %}</form>
+  <div class="table-wrap roster-wrap"><table class="roster-table"><thead><tr><th>No.</th><th>Student ID</th><th>Full Name (Khmer)</th><th>Full Name (Latin)</th><th>Gender</th><th>Batch</th><th>Payment Status</th><th>Degree</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  {% for s in students %}<tr>
+    <td>{{ loop.index }}</td><td class="mono">{{ s.student_id }}</td><td class="khmer">{{ s.full_name_khmer or '—' }}</td><td>{{ s.full_name }}</td><td><span class="gender-badge {{ (s.gender or '')|lower }}">{{ s.gender or '—' }}</span></td><td>{{ s.batch or '—' }}</td><td><span class="pill green">{{ s.payment_status or '—' }}</span></td><td>{{ s.degree or '—' }}</td><td><span class="pill {{ 'green' if (s.status or 'active') == 'active' else 'gray' }}">{{ (s.status or 'active')|title }}</span></td><td>
+      <details class="row-edit"><summary class="button secondary small">Edit</summary><form method="post" action="{{ url_for('update_student', student_id=s.student_id) }}" class="edit-form">
+        <label>Latin name<input name="full_name" value="{{ s.full_name }}" required></label><label>Khmer name<input name="full_name_khmer" value="{{ s.full_name_khmer or '' }}"></label><label>Gender<input name="gender" value="{{ s.gender or '' }}"></label><label>Batch<input name="batch" value="{{ s.batch or '' }}"></label><label>Payment status<input name="payment_status" value="{{ s.payment_status or '' }}"></label><label>Degree<input name="degree" value="{{ s.degree or '' }}"></label><label>Program / major<input name="major" value="{{ s.major or '' }}"></label><label>Year<input name="year_level" value="{{ s.year_level or '' }}"></label><label>Semester<input name="semester" value="{{ s.semester or '' }}"></label><label>Status<select name="status"><option value="active" {% if (s.status or 'active') == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if s.status == 'inactive' %}selected{% endif %}>Inactive</option></select></label><button class="button small" type="submit">Save changes</button>
+      </form></details>
+      <form method="post" action="{{ url_for('delete_student', student_id=s.student_id) }}" class="inline-form" onsubmit="return confirm('Delete student {{ s.student_id }}? This may fail if attendance records reference this student.')"><button class="icon-button danger" type="submit" aria-label="Delete {{ s.student_id }}">⌫</button></form>
+    </td>
+  </tr>{% else %}<tr><td colspan="10" class="empty">No students match this search.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

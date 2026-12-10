@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">FACULTY OF INFORMATION TECHNOLOGY AND SCIENCES</p><h1>Attendance dashboard</h1><p class="muted">Manage student attendance by subject, date, and class session.</p></div><a class="button" href="{{ url_for('scan_sheet') }}">Scan attendance sheet</a></section>
+<section class="stats">
+  <article class="stat"><span>Registered students</span><strong>{{ counts.students }}</strong></article>
+  <article class="stat"><span>Subjects</span><strong>{{ counts.subjects }}</strong></article>
+  <article class="stat"><span>Class sessions</span><strong>{{ counts.sessions }}</strong></article>
+  <article class="stat"><span>Open sessions</span><strong>{{ counts.open_sessions }}</strong></article>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Open class sessions</h2><p class="muted">Choose a session to take or update attendance.</p></div><a class="text-link" href="{{ url_for('sessions_page') }}">Manage sessions →</a></div>
+  <div class="table-wrap"><table><thead><tr><th>Subject</th><th>Date</th><th>Session</th><th>Room</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for s in sessions if s.status == 'open' %}<tr><td>{{ s.subject_code }}</td><td>{{ s.session_date }}</td><td>{{ s.session_name }}</td><td>{{ s.room or '—' }}</td><td><span class="pill green">Open</span></td><td><a class="text-link" href="{{ url_for('take_attendance', session_id=s.id) }}">Mark attendance</a></td></tr>
+  {% else %}<tr><td colspan="6" class="empty">No open sessions. Create one in Class Sessions.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Recent attendance records</h2><p class="muted">Latest records saved to the database.</p></div><a class="text-link" href="{{ url_for('reports_page') }}">View reports →</a></div>
+  <div class="table-wrap"><table><thead><tr><th>Student ID</th><th>Session ID</th><th>Status</th><th>Method</th><th>Marked at</th></tr></thead><tbody>
+  {% for a in attendance %}<tr><td>{{ a.student_id }}</td><td>{{ a.session_id }}</td><td><span class="pill {{ a.status }}">{{ a.status|title }}</span></td><td>{{ a.method|title }}</td><td>{{ a.marked_at or '—' }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No attendance records yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

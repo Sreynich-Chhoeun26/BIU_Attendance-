@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Take Attendance | BELTEI IU{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">LECTURER WORKSPACE</p><h1>Take attendance</h1><p class="muted">Set a status for each student and save the class register.</p></div></section>
+<section class="panel">
+  <form method="get" action="{{ url_for('take_attendance') }}" class="session-picker">
+    <div class="field grow"><label for="session_id">Class session</label><select id="session_id" name="session_id" required><option value="">Select a session</option>{% for s in sessions %}<option value="{{ s.id }}" {% if chosen_session and chosen_session.id|string == s.id|string %}selected{% endif %}>{{ s.subject_code }} · {{ s.session_date }} · {{ s.session_name }} · {{ s.status|title }}</option>{% endfor %}</select></div>
+    <button type="submit" class="button">Load register</button>
+  </form>
+  {% if chosen_session %}
+    <div class="session-summary"><div><span>Subject</span><strong>{{ chosen_session.subject_code }}</strong></div><div><span>Date</span><strong>{{ chosen_session.session_date }}</strong></div><div><span>Session</span><strong>{{ chosen_session.session_name }}</strong></div><div><span>Room</span><strong>{{ chosen_session.room or '—' }}</strong></div><div><span>Status</span><strong>{{ chosen_session.status|title }}</strong></div></div>
+    {% if chosen_session.status == 'closed' %}<div class="flash error">This session is closed. Reopen it in Class Sessions before editing.</div>{% endif %}
+    <form method="post" action="{{ url_for('save_attendance') }}" id="attendance-form">
+      <input type="hidden" name="session_id" value="{{ chosen_session.id }}">
+      <div class="register-tools"><input id="student-search" type="search" placeholder="Search student ID or name…" aria-label="Search students"><div class="quick-actions"><button type="button" class="button small secondary" id="all-present">Set all present</button><button type="button" class="button small secondary" id="all-absent">Set all absent</button></div></div>
+      <div class="table-wrap"><table id="register"><thead><tr><th>Student ID</th><th>Full name</th><th>Major</th><th>Attendance status</th></tr></thead><tbody>
+      {% for student in students %}{% set current = existing_by_student.get(student.student_id, {}) %}<tr data-search="{{ (student.student_id ~ ' ' ~ student.full_name)|lower }}"><td class="mono">{{ student.student_id }}</td><td>{{ student.full_name }}</td><td>{{ student.major or '—' }}</td><td><select name="status_{{ student.student_id }}" class="status-select" {% if chosen_session.status == 'closed' %}disabled{% endif %}><option value="">— Not marked —</option>{% for status in ['present','absent','late','excused'] %}<option value="{{ status }}" {% if current.get('status') == status %}selected{% endif %}>{{ status|title }}</option>{% endfor %}</select></td></tr>
+      {% else %}<tr><td colspan="4" class="empty">No students found. Add students first.</td></tr>{% endfor %}
+      </tbody></table></div>
+      <div class="form-footer"><span class="muted"><span id="marked-count">0</span> student(s) assigned a status</span><button class="button" type="submit" {% if chosen_session.status == 'closed' or not students %}disabled{% endif %}>Save attendance</button></div>
+    </form>
+  {% else %}
+    <div class="empty large">Choose a class session above to load its attendance register.</div>
+  {% endif %}
+</section>
+<script>
+const search = document.getElementById('student-search');
+if (search) search.addEventListener('input', () => {
+  const term = search.value.toLowerCase();
+  document.querySelectorAll('#register tbody tr[data-search]').forEach(row => {
+    row.hidden = !row.dataset.search.includes(term);
+  });
+});
+function updateCount() {
+  const selects = [...document.querySelectorAll('.status-select')];
+  const count = selects.filter(el => el.value).length;
+  const output = document.getElementById('marked-count');
+  if (output) output.textContent = count;
+}
+document.querySelectorAll('.status-select').forEach(el => el.addEventListener('change', updateCount));
+function setAll(value) {
+  document.querySelectorAll('.status-select').forEach(el => { if (!el.disabled) el.value = value; });
+  updateCount();
+}
+document.getElementById('all-present')?.addEventListener('click', () => setAll('present'));
+document.getElementById('all-absent')?.addEventListener('click', () => setAll('absent'));
+updateCount();
+document.getElementById('attendance-form')?.addEventListener('submit', e => {
+  if (!confirm('Save attendance statuses for this session?')) e.preventDefault();
+});
+</script>
+{% endblock %}

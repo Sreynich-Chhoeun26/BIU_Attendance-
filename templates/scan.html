@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Scan Attendance Sheet | BELTEI IU{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">ATTENDANCE CAPTURE</p><h1>Scan Paper Attendance Sheet</h1><p class="muted">Upload or photograph the printed sheet, review detected marks, then confirm attendance.</p></div></section>
+<div class="scan-layout">
+  <section class="panel scan-panel">
+    <div class="scan-banner"><span>▣</span><div><h2>Capture / Upload Sheet</h2><p>Select the class session and the attendance column to analyze.</p></div></div>
+    <form method="post" action="{{ url_for('analyze_sheet') }}" enctype="multipart/form-data" class="scan-form">
+      <div class="form-grid">
+        <div class="field full"><label for="session_id">Target class session *</label><select id="session_id" name="session_id" required><option value="">Select class session</option>{% for s in sessions if s.status == 'open' %}<option value="{{ s.id }}">{{ s.subject_code }} · {{ s.session_date }} · {{ s.session_name }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="column_center">Attendance column center (%) *</label><input id="column_center" name="column_center" type="number" min="40" max="75" step="0.1" value="50.5" required><small>Measured from the left edge of the page. Adjust for the chosen subject/session column.</small></div>
+        <div class="field"><label>Roster rows</label><input value="{{ student_count }} students (up to 35)" disabled><small>Rows are matched to roster order. Import the roster in the same order as the sheet.</small></div>
+      </div>
+      <label class="upload-box" for="sheet_image">
+        <span class="upload-icon">↑</span><strong>Choose sheet image or take a photo</strong><span>JPG, PNG, or WebP · max 15 MB</span>
+        <input id="sheet_image" name="sheet_image" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required>
+      </label>
+      <div class="image-preview" id="image-preview" hidden><img id="preview-image" alt="Attendance sheet preview"><button class="button secondary small" type="button" id="remove-image">Remove image</button></div>
+      <button class="button scan-submit" type="submit" {% if not sessions or not student_count %}disabled{% endif %}>Analyze attendance marks</button>
+    </form>
+  </section>
+  <aside class="scan-aside">
+    <section class="panel"><h2>Scan instructions</h2><ul class="instruction-list">
+      <li><strong>Even lighting</strong><span>Avoid glare, shadows, and page folds.</span></li>
+      <li><strong>Flat paper</strong><span>Keep the sheet flat and include all four page edges.</span></li>
+      <li><strong>Roster order</strong><span>Marks are aligned by row order; verify student IDs in the review screen.</span></li>
+      <li><strong>Human verification</strong><span>Detection is a suggestion only. Nothing is saved until you confirm.</span></li>
+    </ul></section>
+    <section class="panel"><h2>Mark guide</h2><div class="mark-guide"><div><span class="mark-icon present">✓</span><span>Dark check / mark</span><b>Suggested present</b></div><div><span class="mark-icon review">P</span><span>Red ink / uncertain</span><b>Review required</b></div><div><span class="mark-icon blank">—</span><span>Blank cell</span><b>Not marked</b></div></div></section>
+    {% if not sessions %}<div class="flash error">Create an open class session first in Classes &amp; Subjects.</div>{% endif %}
+    {% if not student_count %}<div class="flash error">Import the class roster before scanning.</div>{% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const fileInput = document.getElementById('sheet_image');
+const preview = document.getElementById('image-preview');
+const previewImage = document.getElementById('preview-image');
+fileInput?.addEventListener('change', () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  previewImage.src = URL.createObjectURL(file);
+  preview.hidden = false;
+});
+document.getElementById('remove-image')?.addEventListener('click', () => {
+  fileInput.value = '';
+  previewImage.removeAttribute('src');
+  preview.hidden = true;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Reports | BELTEI IU{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">REPORTING</p><h1>Attendance reports</h1><p class="muted">Filter saved records by class session or student.</p></div><a class="button" href="{{ url_for('export_csv', session_id=selected_session, student_id=selected_student) }}">Export CSV</a></section>
+<section class="panel">
+<form method="get" class="filter-grid">
+<div class="field"><label for="session_id">Class session</label><select name="session_id" id="session_id"><option value="">All sessions</option>{% for s in sessions %}<option value="{{ s.id }}" {% if selected_session == s.id|string %}selected{% endif %}>{{ s.subject_code }} · {{ s.session_date }} · {{ s.session_name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="student_id">Student</label><select name="student_id" id="student_id"><option value="">All students</option>{% for s in students %}<option value="{{ s.student_id }}" {% if selected_student == s.student_id %}selected{% endif %}>{{ s.student_id }} — {{ s.full_name }}</option>{% endfor %}</select></div>
+<div class="filter-actions"><button class="button" type="submit">Apply filters</button><a class="button secondary" href="{{ url_for('reports_page') }}">Reset</a></div>
+</form>
+</section>
+<section class="stats report-stats">
+<article class="stat"><span>Present</span><strong>{{ totals.present }}</strong></article><article class="stat"><span>Absent</span><strong>{{ totals.absent }}</strong></article><article class="stat"><span>Late</span><strong>{{ totals.late }}</strong></article><article class="stat"><span>Excused</span><strong>{{ totals.excused }}</strong></article><article class="stat"><span>Attendance rate*</span><strong>{{ totals.attendance_rate }}%</strong></article>
+</section>
+<section class="panel"><div class="panel-heading"><div><h2>Attendance records</h2><p class="muted">{{ rows|length }} record(s) match the filters.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Student ID</th><th>Student name</th><th>Subject</th><th>Date</th><th>Session</th><th>Status</th><th>Method</th><th>Marked at</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="mono">{{ r.student_id }}</td><td>{{ r.full_name }}</td><td>{{ r.subject_code }}</td><td>{{ r.session_date }}</td><td>{{ r.session_name }}</td><td><span class="pill {{ r.status }}">{{ r.status|title }}</span></td><td>{{ r.method|title }}</td><td>{{ r.marked_at or '—' }}</td></tr>
+{% else %}<tr><td colspan="8" class="empty">No attendance records found for these filters.</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="footnote">*Attendance rate = (Present + Late) ÷ (Present + Absent + Late). Excused records are excluded. This rate applies only to records returned by the selected filters.</p>
+</section>
+{% endblock %}

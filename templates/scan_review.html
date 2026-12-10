@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Review Scan | BELTEI IU{% endblock %}
+{% block content %}
+<section class="page-heading review-heading"><div><p class="eyebrow">VERIFY BEFORE SAVING</p><h1>Attendance Sheet Review <span class="pill late">REVIEW REQUIRED</span></h1><p class="muted">{{ stage.session.subject_code }} · {{ stage.session.session_date }} · {{ stage.session.session_name }} · {{ stage.filename }}</p></div><a class="button secondary" href="{{ url_for('scan_sheet') }}">Scan another sheet</a></section>
+{% if stage.warning %}<div class="flash error">{{ stage.warning }}</div>{% endif %}
+<div class="review-callout"><strong>Important:</strong> Predictions are not saved automatically. Confirm student identity and every marked cell. Blank cells are left unmarked unless you explicitly select a status.</div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Detected attendance</h2><p class="muted">Matched to roster order. Use the dropdowns to correct row mappings and attendance.</p></div><div class="quick-actions"><button type="button" class="button secondary small" id="set-visible-present">Set visible present</button><button type="button" class="button secondary small" id="clear-visible">Clear visible</button></div></div>
+  <details class="scan-overlay"><summary class="button secondary small">Show scan overlay</summary><p class="muted">Green boxes indicate suggested checks, amber boxes indicate marks requiring review, and gray boxes indicate blank cells.</p><img style="display:block;max-width:100%;max-height:70vh;margin:12px auto;border:1px solid #e1e5eb;border-radius:7px" src="{{ url_for('scan_preview', token=session.scan_stage) }}" alt="Normalized attendance sheet with detected cells highlighted"></details>
+  <form method="post" action="{{ url_for('confirm_scan') }}" id="confirm-scan-form">
+    <input type="hidden" name="scan_token" value="{{ session.scan_stage }}">
+    <div class="table-wrap"><table class="review-table"><thead><tr><th>Row</th><th>Student ID</th><th>Student name</th><th>Auto-detected mark</th><th>Confidence</th><th>Confirmed status</th></tr></thead><tbody>
+      {% for r in stage.records %}<tr class="{{ 'review-row' if r.predicted_status == 'review_required' else '' }}" data-row>
+        <td>{{ r.row_number }}</td>
+        <td><select name="student_id_{{ loop.index0 }}" aria-label="Student ID for row {{ r.row_number }}">{% for s in students %}<option value="{{ s.student_id }}" {% if s.student_id == r.student_id %}selected{% endif %}>{{ s.student_id }} — {{ s.full_name }}</option>{% endfor %}</select></td>
+        <td class="student-name" data-name-for="{{ loop.index0 }}">{{ r.full_name }}</td>
+        <td>{% if r.predicted_status == 'present' %}<span class="pill present">Check detected</span>{% elif r.predicted_status == 'review_required' %}<span class="pill late">Review mark</span>{% else %}<span class="pill gray">Blank / unclear</span>{% endif %}</td>
+        <td>{{ (r.confidence * 100)|round|int }}%</td>
+        <td><select name="status_{{ loop.index0 }}" class="review-status" aria-label="Confirmed status for row {{ r.row_number }}"><option value="">Unmarked — do not save</option>{% for status in statuses %}<option value="{{ status }}" {% if r.predicted_status == status %}selected{% endif %}>{{ status|title }}</option>{% endfor %}</select></td>
+      </tr>{% endfor %}
+    </tbody></table></div>
+    <div class="form-footer"><span class="muted"><span id="selected-count">0</span> row(s) will be saved. Unmarked rows are skipped.</span><button class="button confirm-button" type="submit">Confirm Attendance</button></div>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const statuses = [...document.querySelectorAll('.review-status')];
+function updateSelectedCount() {
+  document.getElementById('selected-count').textContent = statuses.filter(s => s.value).length;
+}
+statuses.forEach(select => select.addEventListener('change', updateSelectedCount));
+document.getElementById('set-visible-present')?.addEventListener('click', () => {
+  document.querySelectorAll('[data-row]:not([hidden]) .review-status').forEach(select => select.value = 'present');
+  updateSelectedCount();
+});
+document.getElementById('clear-visible')?.addEventListener('click', () => {
+  document.querySelectorAll('[data-row]:not([hidden]) .review-status').forEach(select => select.value = '');
+  updateSelectedCount();
+});
+document.getElementById('confirm-scan-form')?.addEventListener('submit', event => {
+  if (!statuses.some(select => select.value)) {
+    event.preventDefault();
+    alert('Choose at least one status before confirming.');
+  } else if (!confirm('Save the reviewed attendance records for this class session?')) {
+    event.preventDefault();
+  }
+});
+document.querySelectorAll('select[name^="student_id_"]').forEach(select => {
+  select.addEventListener('change', () => {
+    const index = select.name.split('_').pop();
+    const nameCell = document.querySelector(`[data-name-for="${index}"]`);
+    nameCell.textContent = select.options[select.selectedIndex]?.text || '';
+  });
+});
+updateSelectedCount();
+</script>
+{% endblock %}

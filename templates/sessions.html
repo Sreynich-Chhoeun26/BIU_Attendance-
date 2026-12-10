@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Class Sessions | BELTEI IU{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">TIMETABLE</p><h1>Class sessions</h1><p class="muted">Create class registers and close sessions after attendance is complete.</p></div></section>
+<div class="two-col">
+<section class="panel"><div class="panel-heading"><div><h2>Create session</h2><p class="muted">Subject must already exist in the database.</p></div></div>
+<form method="post" action="{{ url_for('create_session') }}" class="form-grid">
+<div class="field"><label for="subject_code">Subject *</label><select id="subject_code" name="subject_code" required><option value="">Select subject</option>{% for sub in subjects %}<option value="{{ sub.subject_code }}">{{ sub.subject_code }} — {{ sub.subject_name }}</option>{% endfor %}</select></div>
+<div class="field"><label for="session_date">Date *</label><input type="date" id="session_date" name="session_date" required value="{{ '' }}"></div>
+<div class="field"><label for="session_name">Session name *</label><input id="session_name" name="session_name" required placeholder="e.g. APP II - Session 1"></div>
+<div class="field"><label for="room">Room</label><input id="room" name="room" placeholder="e.g. 404"></div>
+<div class="field full"><label for="lecturer_name">Lecturer</label><input id="lecturer_name" name="lecturer_name" placeholder="Lecturer name"></div>
+<div class="field full"><button class="button" type="submit">Create class session</button></div>
+</form></section>
+<section class="panel"><div class="panel-heading"><div><h2>All sessions</h2><p class="muted">{{ sessions|length }} session(s)</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>Subject</th><th>Date</th><th>Session</th><th>Room</th><th>Status</th><th>Action</th></tr></thead><tbody>
+{% for s in sessions %}<tr><td>{{ s.subject_code }}</td><td>{{ s.session_date }}</td><td>{{ s.session_name }}</td><td>{{ s.room or '—' }}</td><td><span class="pill {{ 'green' if s.status == 'open' else 'gray' }}">{{ s.status|title }}</span></td><td><div class="actions"><a class="text-link" href="{{ url_for('take_attendance', session_id=s.id) }}">Register</a><form method="post" action="{{ url_for('toggle_session', session_id=s.id) }}"><button class="link-button" type="submit">{{ 'Close' if s.status == 'open' else 'Reopen' }}</button></form></div></td></tr>
+{% else %}<tr><td colspan="6" class="empty">No class sessions yet.</td></tr>{% endfor %}
+</tbody></table></div></section></div>
+{% endblock %}
